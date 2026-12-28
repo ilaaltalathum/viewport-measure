@@ -1,0 +1,55 @@
+name: viewport-measure
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Page URL to measure
+        required: true
+        default: https://ilaaltalathum.github.io/aqar-wazaef/
+      widths:
+        description: Comma separated viewports, e.g. 360x800,390x844,1280x720
+        required: true
+        default: 390x844,1280x720
+      sel:
+        description: Optional CSS selector whose box to report
+        required: false
+        default: ""
+      click:
+        description: Optional CSS selector to click before measuring
+        required: false
+        default: ""
+      wait_ms:
+        description: Wait after load/click before measuring
+        required: false
+        default: "5000"
+permissions:
+  contents: write
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Playwright
+        run: |
+          python -m pip install --upgrade pip
+          pip install playwright==1.49.1
+          playwright install --with-deps chromium
+      - name: Measure
+        env:
+          URL: ${{ inputs.url }}
+          WIDTHS: ${{ inputs.widths }}
+          SEL: ${{ inputs.sel }}
+          CLICK: ${{ inputs.click }}
+          WAIT_MS: ${{ inputs.wait_ms }}
+          RUN_ID: ${{ github.run_id }}
+        run: python measure.py
+      - name: Commit results
+        run: |
+          git config user.name "viewport-measure-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add results
+          git commit -m "results run $GITHUB_RUN_ID" || echo "nothing to commit"
+          git push
